@@ -1,0 +1,126 @@
+const HEADER = ["Date", "Problem Name"];
+
+// ── Configuration ─────────────────────────────────────────────
+// Paste your Google Sheet ID here:
+// https://docs.google.com/spreadsheets/d/ >SHEET_ID_HERE< /edit
+const FALLBACK_SHEET_ID = "";  // e.g. "1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgVE2upms"
+
+// Name of the sheet tab to write into (e.g. "Sheet1", "LeetCode", "June 2026")
+// Leave as "" to always use the first tab.
+const SHEET_TAB_NAME = "";  // e.g. "LeetCode"
+
+function doGet() {
+  return jsonResponse({ ok: true, message: "LeetTracker web app is running" });
+}
+
+function doPost(e) {
+  try {
+    const payload = JSON.parse(e?.postData?.contents || "{}");
+
+    if (payload.action !== "appendAccepted") {
+      return jsonResponse({ success: false, error: "Unsupported action" });
+    }
+
+    const problemName = String(payload.problemName || "").trim();
+    if (!problemName) {
+      return jsonResponse({ success: false, error: "Missing problemName" });
+    }
+
+    const sheet = getTargetSheet(payload);
+    assertValidSheet(sheet, "doPost");
+    ensureHeader(sheet);
+
+    if (isDuplicate(sheet, problemName)) {
+      return jsonResponse({ success: true, duplicate: true });
+    }
+
+    const today = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "dd MMM yyyy");
+
+    sheet.appendRow([today, problemName]);
+
+    return jsonResponse({ success: true, row: sheet.getLastRow() });
+  } catch (error) {
+    return jsonResponse({ success: false, error: error.message || String(error) });
+  }
+}
+
+function ensureHeader(sheet) {
+  assertValidSheet(sheet, "ensureHeader");
+  const firstRow = sheet.getLastRow() >= 1 ? sheet.getRange(1, 1, 1, HEADER.length).getValues()[0] : [];
+  const headerMatches = HEADER.every((value, index) => String(firstRow[index] || "") === value);
+
+  if (!headerMatches) {
+    sheet.getRange(1, 1, 1, HEADER.length).setValues([HEADER]);
+    sheet.setFrozenRows(1);
+  }
+}
+
+function isDuplicate(sheet, problemName) {
+  assertValidSheet(sheet, "isDuplicate");
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return false;
+
+  const existingValues = sheet.getRange(2, 2, lastRow - 1, 1).getValues().flat();
+  return existingValues.some((value) => String(value).trim().toLowerCase() === problemName.toLowerCase());
+}
+
+function jsonResponse(payload) {
+  return ContentService.createTextOutput(JSON.stringify(payload)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function assertValidSheet(sheet, caller) {
+  if (!sheet || typeof sheet.getLastRow !== "function") {
+    throw new Error(`${caller}: target sheet is not available. Provide SHEET_ID or include sheetId/sheetUrl in the request payload.`);
+  }
+}
+
+function extractSheetIdFromSheetUrl(value) {
+  const text = String(value || "");
+  const match = text.match(/\/spreadsheets\/d\/([a-zA-Z0-9_-]+)/);
+  return match ? match[1] : null;
+}
+
+function getSheetByName(ss, tabName) {
+  if (!tabName) return null;
+  return ss.getSheetByName(tabName) || ss.insertSheet(tabName);
+}
+
+function getTargetSheet(payload) {
+  // Priority 1: payload.sheetId sent directly from extension
+  const payloadSheetId = String(payload && payload.sheetId || "").trim();
+
+  // Priority 2: extract ID from full sheetUrl sent by extension
+  const payloadSheetUrlId = extractSheetIdFromSheetUrl(payload && payload.sheetUrl) || "";
+
+  // Priority 3: script property SHEET_ID (set once in Project Settings)
+  const props = PropertiesService.getScriptProperties();
+  const propSheetId = String(props.getProperty("SHEET_ID") || "").trim();
+
+  // Priority 4: script property SHEET_URL
+  const propSheetUrlId = extractSheetIdFromSheetUrl(props.getProperty("SHEET_URL")) || "";
+
+  // Priority 5: hardcoded constant at top of this file
+  const resolvedId = payloadSheetId || payloadSheetUrlId || propSheetId || propSheetUrlId || FALLBACK_SHEET_ID;
+
+  // Tab name: script property SHEET_TAB overrides the constant
+  const tabName = String(props.getProperty("SHEET_TAB") || "").trim() || SHEET_TAB_NAME;
+
+  if (resolvedId) {
+    const ss = SpreadsheetApp.openById(resolvedId);
+    return getSheetByName(ss, tabName) || ss.getSheets()[0];
+  }
+
+  // Priority 6: container-bound fallback
+  try {
+    const active = SpreadsheetApp.getActiveSpreadsheet();
+    if (active) {
+      return getSheetByName(active, tabName) || active.getSheets()[0];
+    }
+  } catch (_) {}
+
+  throw new Error(
+    "No sheet found. Either: (1) paste your Sheet URL in the extension popup and save, " +
+    "or (2) open Code.gs and set FALLBACK_SHEET_ID at the top, " +
+    "or (3) add SHEET_ID in Apps Script Project Settings > Script Properties."
+  );
+}

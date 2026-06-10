@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LeetCode Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="app">
+    <!-- Header -->
+    <header>
+      <div class="logo">
+        <span class="logo-icon">⚡</span>
+        <div>
+          <div class="logo-title">LeetTracker</div>
+          <div class="logo-sub">→ Free Apps Script</div>
+        </div>
+      </div>
+      <div class="auth-badge" id="modeBadge">
+        <span class="dot connected"></span>
+        <span>Free mode</span>
+      </div>
+    </header>
+
+    <!-- Setup Section -->
+    <section class="card" id="setupCard">
+      <div class="card-label">APPS SCRIPT WEB APP</div>
+      <div class="input-group">
+        <label>Apps Script Web App URL (/exec)</label>
+        <input
+          type="text"
+          id="webAppUrlInput"
+          placeholder="https://script.google.com/macros/s/.../exec"
+          spellcheck="false"
+        />
+      </div>
+      <div class="input-group">
+        <label>Google Sheet Link</label>
+        <input
+          type="text"
+          id="sheetUrlInput"
+          placeholder="https://docs.google.com/spreadsheets/d/.../edit"
+          spellcheck="false"
+        />
+        <div class="hint">
+          Save both fields. The extension uses the same Apps Script web app and writes into the sheet from this link.
+        </div>
+      </div>
+      <button class="btn btn-primary" id="saveWebAppBtn">Save Configuration</button>
+    </section>
+
+    <!-- Stats Section -->
+    <section class="card" id="statsCard">
+      <div class="card-label">SESSION STATS</div>
+      <div class="stats-row">
+        <div class="stat">
+          <div class="stat-num" id="statTotal">0</div>
+          <div class="stat-label">Solved</div>
+        </div>
+        <div class="stat">
+          <div class="stat-num easy" id="statEasy">0</div>
+          <div class="stat-label">Easy</div>
+        </div>
+        <div class="stat">
+          <div class="stat-num medium" id="statMedium">0</div>
+          <div class="stat-label">Medium</div>
+        </div>
+        <div class="stat">
+          <div class="stat-num hard" id="statHard">0</div>
+          <div class="stat-label">Hard</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Recent Submissions -->
+    <section class="card" id="recentCard">
+      <div class="card-header-row">
+        <div class="card-label">RECENT</div>
+        <button class="btn-tiny" id="clearHistoryBtn">Clear</button>
+      </div>
+      <div id="recentList">
+        <div class="empty-state">No submissions tracked yet.<br/>Solve a problem on LeetCode!</div>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+      <a href="#" target="_blank" rel="noopener noreferrer" class="footer-link" id="sheetFooterLink">No sheet saved</a>
+      <a href="#" target="_blank" rel="noopener noreferrer" class="version" id="appsScriptFooterLink">Apps Script .txt</a>
+    </footer>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>
